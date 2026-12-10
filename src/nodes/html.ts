@@ -1459,9 +1459,11 @@ export function base_parse(data: string, options = {} as Partial<Options>) {
 
 		// Handle closing tags or self-closed elements (ie </tag> or <br>)
 		if (leadingSlash || closingSlash || voidTag.isVoidElement(tagName)) {
+			// Tag names are ASCII case-insensitive, so </span> closes <SPAN>
+			const closingTagName = tagName.toLowerCase();
 			while (true) {
 				if (noNestedTagIndex != null && (tagName === 'a' || tagName === 'A')) noNestedTagIndex = undefined;
-				if (currentParent.rawTagName === tagName) {
+				if (currentParent.rawTagName === tagName || currentParent.rawTagName?.toLowerCase() === closingTagName) {
 					// Update range end for closed tag
 					(<[number, number]>currentParent.range)[1] = createRange(-1, Math.max(lastTextPos, tagEndPos))[1];
 					stack.pop();
@@ -1503,7 +1505,7 @@ export function base_parse(data: string, options = {} as Partial<Options>) {
             // If tag was opened, close all nested tags
             let i;
             for (i = stack.length - 2; i >= 0; i--) {
-              if (stack[i].rawTagName === tagName) break;
+              if (stack[i].rawTagName?.toLowerCase() === closingTagName) break;
             }
             if (i >= 0) {
               while (stack.length > i) {
